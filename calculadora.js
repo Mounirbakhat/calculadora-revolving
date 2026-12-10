@@ -13,9 +13,10 @@ function euros(valor) {
     }).format(valor);
 }
 
-function simularAmortizacion(deuda, cuotaCliente, interes, seguro, factor) {
+function simularAmortizacion(limite, deuda, cuotaCliente, interes, seguro, factor) {
 
-    // Fórmula original del Excel: TIN mensual + factor corrector
+    // Cuota mínima calculada sobre el capital inicial,
+    // siguiendo la fórmula del Excel.
     const tinMinimo = interes + factor;
     const cuotaMinimaBase = redondear(deuda * tinMinimo);
 
@@ -26,30 +27,46 @@ function simularAmortizacion(deuda, cuotaCliente, interes, seguro, factor) {
 
     const cuadro = [];
 
-    for (let mes = 1; mes <= 66; mes++) {
+    // El Excel tiene cálculos preparados hasta 120 meses.
+    for (let mes = 1; mes <= 120; mes++) {
 
-        // Intereses sobre el capital pendiente
+        // Intereses del mes.
         const interesesMes = redondear(
             capitalPendiente * interes
         );
 
-        // Seguro sobre capital pendiente + intereses
+        // Seguro sobre capital pendiente más intereses.
         const seguroMes = redondear(
             (capitalPendiente + interesesMes) * seguro
         );
 
-        // La cuota mínima incluye el seguro mensual
+        // Exceso sobre el límite de la tarjeta.
+        // Se incorpora al recibo del mes correspondiente.
+        const excesoLimite = redondear(
+            Math.max(
+                capitalPendiente + interesesMes + seguroMes - limite,
+                0
+            )
+        );
+
+        // Cuota mínima del mes con seguro incluido.
         const cuotaMinimaMes = redondear(
             cuotaMinimaBase + seguroMes
         );
 
-        // Se aplica la cuota del cliente o la mínima
+        // Cuota propuesta más el exceso de límite.
+        const cuotaPropuestaConExceso = redondear(
+            cuotaCliente + excesoLimite
+        );
+
+        // Se aplica la cuota propuesta o la cuota mínima,
+        // según cuál sea superior.
         let importeRecibo = Math.max(
-            cuotaCliente,
+            cuotaPropuestaConExceso,
             cuotaMinimaMes
         );
 
-        // El último recibo nunca puede superar la deuda total
+        // El recibo nunca supera el importe necesario para liquidar.
         const importeNecesario = redondear(
             capitalPendiente + interesesMes + seguroMes
         );
@@ -59,7 +76,7 @@ function simularAmortizacion(deuda, cuotaCliente, interes, seguro, factor) {
             importeNecesario
         );
 
-        // Capital amortizado = cuota - intereses - seguro
+        // Capital amortizado.
         const capitalAmortizado = redondear(
             importeRecibo - interesesMes - seguroMes
         );
@@ -68,7 +85,6 @@ function simularAmortizacion(deuda, cuotaCliente, interes, seguro, factor) {
             capitalPendiente - capitalAmortizado
         );
 
-        // Según el Excel, los saldos iguales o inferiores a 0,01 € se liquidan
         if (nuevoCapital <= 0.01) {
             nuevoCapital = 0;
         }
@@ -77,6 +93,7 @@ function simularAmortizacion(deuda, cuotaCliente, interes, seguro, factor) {
             mes,
             intereses: interesesMes,
             seguro: seguroMes,
+            excesoLimite,
             cuota: importeRecibo,
             capitalAmortizado,
             capitalPendiente: nuevoCapital,
@@ -102,12 +119,15 @@ function simularAmortizacion(deuda, cuotaCliente, interes, seguro, factor) {
         }
     }
 
+    const primerMes = cuadro[0];
+
     return {
-        cuotaMinima: cuadro[0].cuotaMinima,
-        cuotaMinimaBase,
-        cuotaAplicada: cuadro[0].cuota,
-        cuotaCliente,
-        primeraCuota: cuadro[0].cuota,
+        cuotaMinima: primerMes.cuotaMinima,
+        cuotaPropuestaConExceso: redondear(
+            cuotaCliente + primerMes.excesoLimite
+        ),
+        excesoLimite: primerMes.excesoLimite,
+        primeraCuota: primerMes.cuota,
         ultimaCuota: cuadro[cuadro.length - 1].cuota,
         meses: cuadro.length,
         totalIntereses,
@@ -158,6 +178,7 @@ botonCalcular.addEventListener("click", function () {
     }
 
     const resultado = simularAmortizacion(
+        limite,
         deuda,
         cuota,
         interes / 100,
@@ -167,28 +188,37 @@ botonCalcular.addEventListener("click", function () {
 
     if (!resultado.liquidada) {
         alert(
-            "La deuda no se ha liquidado en 66 meses. " +
+            "La deuda no se ha liquidado en 120 meses. " +
             "Revisa los datos y el factor corrector."
         );
         return;
     }
 
-    const aviso = cuota < resultado.cuotaMinima
+    const cuotaInferiorMinimo =
+        resultado.cuotaPropuestaConExceso < resultado.cuotaMinima;
+
+    const aviso = cuotaInferiorMinimo
         ? `<p class="aviso">
             La cuota propuesta es inferior a la cuota mínima.
-            Se aplicará una cuota inicial de
+            Se aplicará una cuota de
             <strong>${euros(resultado.cuotaMinima)}</strong>,
             con el seguro incluido.
+           </p>`
+        : "";
+
+    const avisoExceso = resultado.excesoLimite > 0
+        ? `<p class="aviso">
+            Se ha detectado un exceso sobre el límite de la tarjeta
+            de <strong>${euros(resultado.excesoLimite)}</strong>.
+            Este importe se ha incorporado a la primera cuota.
            </p>`
         : "";
 
     const contenido = document.getElementById("contenidoResultados");
 
     contenido.innerHTML = `
-
-   
-
         ${aviso}
+        ${avisoExceso}
 
         <div class="resultado-principal">
             <span>Primera cuota aplicada (seguro incluido)</span>
