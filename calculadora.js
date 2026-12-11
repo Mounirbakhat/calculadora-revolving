@@ -134,9 +134,15 @@ function simularAmortizacion(limite, deuda, cuotaCliente, interes, seguro, facto
 }
 
 // TABLA DE EVOLUCIÓN MENSUAL
+// TABLA DE EVOLUCIÓN MENSUAL
 function mostrarTabla(cuadro) {
 
     const contenedor = document.getElementById("detalleAmortizacion");
+
+    if (!contenedor) {
+        console.error("No se encuentra el contenedor detalleAmortizacion");
+        return;
+    }
 
     contenedor.innerHTML = `
         <table>
@@ -150,6 +156,7 @@ function mostrarTabla(cuadro) {
                     <th>Capital pendiente</th>
                 </tr>
             </thead>
+
             <tbody>
                 ${cuadro.map(fila => `
                     <tr>
