@@ -174,7 +174,6 @@ botonCalcular.addEventListener("click", function () {
         limite <= 0 ||
         deuda <= 0 ||
         cuota <= 0 ||
-        deuda > limite ||
         interes < 0 ||
         seguro < 0 ||
         factor < 0
