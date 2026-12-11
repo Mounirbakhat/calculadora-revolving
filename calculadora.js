@@ -2,6 +2,7 @@
 const botonCalcular = document.getElementById("calcular");
 const botonNuevaSimulacion = document.getElementById("nuevaSimulacion");
 
+// FORMATO Y REDONDEO
 function redondear(valor) {
     return Math.round((valor + Number.EPSILON) * 100) / 100;
 }
@@ -13,9 +14,9 @@ function euros(valor) {
     }).format(valor);
 }
 
+// SIMULACIÓN DE AMORTIZACIÓN
 function simularAmortizacion(limite, deuda, cuotaCliente, interes, seguro, factor) {
 
-    // Cuota mínima: TIN variable de la tarjeta + factor corrector.
     const tinMinimo = interes + factor;
     const cuotaMinimaBase = redondear(deuda * tinMinimo);
 
@@ -26,26 +27,21 @@ function simularAmortizacion(limite, deuda, cuotaCliente, interes, seguro, facto
 
     const cuadro = [];
 
-    // Plazo máximo de amortización: 120 meses.
-for (let mes = 1; mes <= 120; mes++) {
+    for (let mes = 1; mes <= 120; mes++) {
 
-        // Intereses sobre el capital pendiente.
         const interesesMes = redondear(
             capitalPendiente * interes
         );
 
-        // Seguro sobre capital pendiente + intereses.
         const seguroMes = redondear(
             (capitalPendiente + interesesMes) * seguro
         );
 
-        // Cuota mínima del mes, incluyendo seguro.
         const cuotaMinimaMes = redondear(
             cuotaMinimaBase + seguroMes
         );
 
-        // El exceso de límite se calcula exclusivamente
-        // durante el primer mes.
+        // Exceso del límite: se aplica únicamente en la primera cuota.
         let excesoLimite = 0;
 
         if (mes === 1) {
@@ -58,21 +54,17 @@ for (let mes = 1; mes <= 120; mes++) {
             );
         }
 
-        // Primero se determina si corresponde la cuota del cliente
-        // o la cuota mínima.
+        // Aplicar la cuota propuesta o la cuota mínima.
         const cuotaBaseAplicada = Math.max(
             cuotaCliente,
             cuotaMinimaMes
         );
 
-        // El exceso se suma siempre a la primera cuota,
-        // incluso si esta ya supera la cuota mínima.
+        // El exceso se suma siempre a la primera cuota.
         let importeRecibo = redondear(
             cuotaBaseAplicada + excesoLimite
         );
 
-        // El recibo nunca supera el importe necesario
-        // para liquidar completamente la deuda.
         const importeNecesario = redondear(
             capitalPendiente + interesesMes + seguroMes
         );
@@ -82,7 +74,6 @@ for (let mes = 1; mes <= 120; mes++) {
             importeNecesario
         );
 
-        // Capital amortizado = recibo - intereses - seguro.
         const capitalAmortizado = redondear(
             importeRecibo - interesesMes - seguroMes
         );
@@ -142,6 +133,165 @@ for (let mes = 1; mes <= 120; mes++) {
     };
 }
 
+// TABLA DE EVOLUCIÓN MENSUAL
+function mostrarTabla(cuadro) {
+
+    const contenedor = document.getElementById("detalleAmortizacion");
+
+    contenedor.innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Mes</th>
+                    <th>Cuota</th>
+                    <th>Intereses</th>
+                    <th>Seguro</th>
+                    <th>Capital amortizado</th>
+                    <th>Capital pendiente</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${cuadro.map(fila => `
+                    <tr>
+                        <td>${fila.mes}</td>
+                        <td>${euros(fila.cuota)}</td>
+                        <td>${euros(fila.intereses)}</td>
+                        <td>${euros(fila.seguro)}</td>
+                        <td>${euros(fila.capitalAmortizado)}</td>
+                        <td>${euros(fila.capitalPendiente)}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+// GRÁFICO DE CAPITAL PENDIENTE
+function mostrarGrafico(cuadro, deudaInicial) {
+
+    const contenedor = document.getElementById("graficoCapital");
+
+    const ancho = 900;
+    const alto = 300;
+    const margenIzquierdo = 65;
+    const margenDerecho = 25;
+    const margenSuperior = 25;
+    const margenInferior = 45;
+
+    const anchoUtil = ancho - margenIzquierdo - margenDerecho;
+    const altoUtil = alto - margenSuperior - margenInferior;
+
+    const maxCapital = Math.max(deudaInicial, 1);
+
+    const puntos = cuadro.map((fila, indice) => {
+
+        const x = margenIzquierdo +
+            (cuadro.length === 1
+                ? anchoUtil
+                : indice * anchoUtil / (cuadro.length - 1));
+
+        const y = margenSuperior +
+            altoUtil * (1 - fila.capitalPendiente / maxCapital);
+
+        return {
+            x,
+            y,
+            mes: fila.mes,
+            capital: fila.capitalPendiente
+        };
+    });
+
+    const linea = puntos
+        .map(p => `${p.x},${p.y}`)
+        .join(" ");
+
+    const area = [
+        `${margenIzquierdo},${margenSuperior + altoUtil}`,
+        ...puntos.map(p => `${p.x},${p.y}`),
+        `${margenIzquierdo + anchoUtil},${margenSuperior + altoUtil}`
+    ].join(" ");
+
+    const marcas = [0, 0.25, 0.5, 0.75, 1];
+
+    const guias = marcas.map(proporcion => {
+        const y = margenSuperior + altoUtil * (1 - proporcion);
+        const importe = maxCapital * proporcion;
+
+        return `
+            <line x1="${margenIzquierdo}" y1="${y}"
+                x2="${ancho - margenDerecho}" y2="${y}"
+                stroke="#e5edf2" stroke-width="1"/>
+
+            <text x="${margenIzquierdo - 10}" y="${y + 4}"
+                text-anchor="end" font-size="12" fill="#718096">
+                ${Math.round(importe).toLocaleString("es-ES")} €
+            </text>
+        `;
+    }).join("");
+
+    const etiquetas = puntos
+        .filter((p, i) =>
+            i === 0 ||
+            i === puntos.length - 1 ||
+            (i + 1) % Math.max(1, Math.ceil(puntos.length / 6)) === 0
+        )
+        .map(p => `
+            <text x="${p.x}" y="${alto - 12}"
+                text-anchor="middle" font-size="12" fill="#718096">
+                ${p.mes}
+            </text>
+        `).join("");
+
+    const ultimo = puntos[puntos.length - 1];
+
+    contenedor.innerHTML = `
+        <div style="width:100%; overflow-x:auto;">
+            <svg viewBox="0 0 ${ancho} ${alto}"
+                role="img"
+                aria-label="Evolución del capital pendiente durante la amortización"
+                style="width:100%; min-width:500px; height:auto; display:block;">
+
+                ${guias}
+
+                <polygon points="${area}"
+                    fill="#d8eeee"
+                    opacity="0.65"/>
+
+                <polyline points="${linea}"
+                    fill="none"
+                    stroke="#159b9a"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"/>
+
+                ${puntos.filter((p, i) =>
+                    i === 0 || i === puntos.length - 1
+                ).map(p => `
+                    <circle cx="${p.x}" cy="${p.y}" r="5"
+                        fill="#087e83"/>
+                `).join("")}
+
+                ${etiquetas}
+            </svg>
+        </div>
+
+        <div style="
+            display:flex;
+            justify-content:space-between;
+            flex-wrap:wrap;
+            gap:12px;
+            padding:12px 18px;
+            color:#526579;
+            font-size:14px;
+        ">
+            <span>Capital inicial: <strong>${euros(deudaInicial)}</strong></span>
+            <span>Capital final: <strong>${euros(ultimo.capital)}</strong></span>
+            <span>Plazo: <strong>${cuadro.length} meses</strong></span>
+        </div>
+    `;
+}
+
+// BOTÓN CALCULAR
 botonCalcular.addEventListener("click", function () {
 
     const valor = id => document.getElementById(id).value;
@@ -199,7 +349,6 @@ botonCalcular.addEventListener("click", function () {
         return;
     }
 
-    // La comparación se hace sin incluir el exceso de límite.
     const cuotaInferiorMinimo =
         cuota < resultado.cuotaMinima;
 
@@ -219,6 +368,7 @@ botonCalcular.addEventListener("click", function () {
            </p>`
         : "";
 
+    // RESUMEN DE RESULTADOS
     const contenido = document.getElementById("contenidoResultados");
 
     contenido.innerHTML = `
@@ -236,10 +386,13 @@ botonCalcular.addEventListener("click", function () {
                 <span>Primer recibo</span>
                 <strong>${euros(resultado.primeraCuota)}</strong>
             </div>
+
             <div>
-    <span>Segunda cuota</span>
-    <strong>${euros(resultado.segundaCuota)}</strong>
-</div>
+                <span>Segunda cuota</span>
+                <strong>${resultado.cuadro.length > 1
+                    ? euros(resultado.segundaCuota)
+                    : "No aplica"}</strong>
+            </div>
 
             <div>
                 <span>Último recibo</span>
@@ -269,14 +422,19 @@ botonCalcular.addEventListener("click", function () {
         </div>
     `;
 
+    // CARGAR TABLA Y GRÁFICO EN SUS CONTENEDORES
+    mostrarTabla(resultado.cuadro);
+    mostrarGrafico(resultado.cuadro, deuda);
+
     document.getElementById("resultados").classList.remove("oculto");
 
     document.getElementById("resultados").scrollIntoView({
         behavior: "smooth"
     });
+
 });
 
-// NUEVA SIMULACIÓN
+// BOTÓN NUEVA SIMULACIÓN
 botonNuevaSimulacion.addEventListener("click", function () {
 
     const campos = [
@@ -294,6 +452,18 @@ botonNuevaSimulacion.addEventListener("click", function () {
 
     document.getElementById("contenidoResultados").innerHTML = "";
 
+    document.getElementById("detalleAmortizacion").innerHTML = `
+        <p class="mensaje-vacio">
+            La evolución mensual aparecerá después de calcular la simulación.
+        </p>
+    `;
+
+    document.getElementById("graficoCapital").innerHTML = `
+        <p class="mensaje-vacio">
+            El gráfico aparecerá después de calcular la simulación.
+        </p>
+    `;
+
     document.getElementById("resultados").classList.add("oculto");
 
     document.getElementById("limite").focus();
@@ -302,4 +472,5 @@ botonNuevaSimulacion.addEventListener("click", function () {
         top: 0,
         behavior: "smooth"
     });
+
 });
