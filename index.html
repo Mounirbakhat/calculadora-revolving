@@ -7,81 +7,145 @@
     <title>Calculadora Revolving</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#063b68">
+    <meta name="theme-color" content="#082D49">
 </head>
 
 <body>
     <main class="contenedor">
 
+        <!-- CABECERA -->
         <header class="cabecera">
-            <div class="marca">SIMULADOR FINANCIERO</div>
-            <h1>Calculadora Revolving</h1>
-            <p>Simulación de amortización de deuda</p>
+            <div class="cabecera-contenido">
+                <div class="marca-icono">▤</div>
+                <div>
+                    <div class="marca">HERRAMIENTA FINANCIERA</div>
+                    <h1>Calculadora Revolving</h1>
+                    <p>Simulador de amortización de tarjeta de crédito</p>
+                </div>
+            </div>
+            <div class="cabecera-etiqueta">
+                <span>●</span> Herramienta operativa
+            </div>
         </header>
 
-        <section class="panel">
+        <!-- FORMULARIO -->
+        <section class="panel panel-operacion">
+
             <div class="titulo-seccion">
-                <h2>Datos de la operación</h2>
-                <p>Introduce los datos de la tarjeta para realizar la simulación.</p>
+                <div>
+                    <span class="subtitulo">SIMULACIÓN</span>
+                    <h2>Datos de la operación</h2>
+                    <p>Introduce las condiciones de la tarjeta y la cuota propuesta.</p>
+                </div>
+                <div class="icono-seccion">⚙</div>
             </div>
 
             <div class="formulario">
 
                 <div class="campo">
                     <label for="limite">Límite de la tarjeta (€)</label>
-                    <input type="number" id="limite" placeholder="Ej. 1500" min="0" step="0.01">
+                    <input type="number" id="limite"
+                        placeholder="Ej. 2.000" min="0" step="0.01">
                 </div>
 
                 <div class="campo">
                     <label for="deuda">Deuda pendiente (€)</label>
-                    <input type="number" id="deuda" placeholder="Ej. 1000" min="0" step="0.01">
+                    <input type="number" id="deuda"
+                        placeholder="Ej. 1.500" min="0" step="0.01">
                 </div>
 
                 <div class="campo">
                     <label for="cuota">Cuota mensual propuesta (€)</label>
-                    <input type="number" id="cuota" placeholder="Ej. 80" min="0" step="0.01">
+                    <input type="number" id="cuota"
+                        placeholder="Ej. 80" min="0" step="0.01">
                 </div>
 
                 <div class="campo">
-                    <label for="interes">Interés mensual (%)</label>
-                    <input type="number" id="interes" placeholder="Ej. 1,81" min="0" step="0.01">
+                    <label for="interes">Interés mensual (TIN %)</label>
+                    <input type="number" id="interes"
+                        placeholder="Ej. 1,81" min="0" step="0.01">
                 </div>
 
                 <div class="campo">
                     <label for="seguro">Seguro mensual (%)</label>
-                    <input type="number" id="seguro" placeholder="Ej. 0,7 (si existe)" min="0" step="0.01">
+                    <input type="number" id="seguro"
+                        placeholder="Opcional" min="0" step="0.01">
                 </div>
 
                 <div class="campo">
                     <label for="factor">Factor corrector (%)</label>
-                    <input type="number" id="factor" placeholder="Ej. 0,81" min="0" step="0.01">
+                    <input type="number" id="factor"
+                        placeholder="Ej. 0,81" min="0" step="0.01">
                 </div>
 
             </div>
 
-            <button id="calcular" type="button">
-                Calcular simulación
-            </button>
+            <div class="acciones">
+                <button id="calcular" type="button" class="btn-principal">
+                    <span>▦</span> Calcular simulación
+                </button>
+
+                <button id="nuevaSimulacion" type="button" class="btn-secundario">
+                    <span>↻</span> Nueva simulación
+                </button>
+            </div>
+
         </section>
 
+        <!-- RESULTADOS -->
         <section id="resultados" class="panel resultados oculto">
 
             <div class="titulo-seccion">
-                <span class="etiqueta">SIMULACIÓN COMPLETADA</span>
-                <h2>Resultado de la simulación</h2>
-                <p>Resumen de las condiciones de amortización.</p>
+                <div>
+                    <span class="subtitulo">ANÁLISIS DE LA OPERACIÓN</span>
+                    <h2>Resultado de la simulación</h2>
+                    <p>Resumen y evolución de la amortización.</p>
+                </div>
+                <span class="estado-simulacion">✓ Simulación completada</span>
             </div>
 
+            <!-- Resumen de resultados -->
             <div id="contenidoResultados"></div>
 
-            <button id="nuevaSimulacion" type="button" class="btn-secundario">
-                Nueva simulación
-            </button>
+            <!-- Evolución mensual -->
+            <div class="detalle-amortizacion">
+
+                <div class="titulo-bloque">
+                    <div>
+                        <span class="subtitulo">DETALLE MENSUAL</span>
+                        <h3>Evolución de cuotas</h3>
+                    </div>
+                    <span class="etiqueta-tabla">Amortización</span>
+                </div>
+
+                <div id="detalleAmortizacion" class="tabla-contenedor">
+                    <p class="mensaje-vacio">
+                        La evolución mensual aparecerá después de calcular la simulación.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Gráfico -->
+            <div class="bloque-grafico">
+                <div class="titulo-bloque">
+                    <div>
+                        <span class="subtitulo">EVOLUCIÓN DEL CAPITAL</span>
+                        <h3>Capital pendiente por mes</h3>
+                    </div>
+                </div>
+
+                <div id="graficoCapital" class="grafico-contenedor">
+                    <p class="mensaje-vacio">
+                        El gráfico aparecerá después de calcular la simulación.
+                    </p>
+                </div>
+            </div>
 
         </section>
 
         <footer>
-            Herramienta interna de simulación financiera
+            Calculadora Revolving · Herramienta interna de simulación financiera
         </footer>
 
     </main>
@@ -89,5 +153,3 @@
     <script src="calculadora.js"></script>
 </body>
 </html>
-
-
